@@ -1,1 +1,1 @@
-"""RangeLab minute research engine."""
+"""AkiyamaQuant minute research engine."""

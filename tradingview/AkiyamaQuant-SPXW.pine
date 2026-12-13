@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MPL-2.0
 // ORP v7.38.1 logic adapted from VincentWangCD, Copyright (c) 2026 VincentWangCD.
 // https://github.com/VincentWangCD1/spx-opening-range-probe
-// RangeLab 0.24 | Signal-only journal. This indicator does not track positions,
+// AkiyamaQuant 0.24 | Signal-only journal. This indicator does not track positions,
 // subscribe to option quotes, calculate option exits or place orders.
 // Ignore a setup if already holding at the original Pull, even if flat by confirmation.
-indicator("RangeLab | SPX 1m Pull · Signals", overlay = true, max_bars_back = 500, max_labels_count = 500)
+indicator("AkiyamaQuant SPXW | SPX 1m Pull · Signals", overlay = true, max_bars_back = 500, max_labels_count = 500)
 
 if not (timeframe.isminutes and timeframe.multiplier == 1 and chart.is_standard and syminfo.ticker == "SPX")
     runtime.error("Use standard 1-minute SPX cash index candles.")
@@ -329,7 +329,7 @@ if armed16 or confirmed16 != 0
     bool call16 = (setup16 ? pull16 : confirmed16) == 1
     string contract16 = (call16 ? "CALL " : "PUT ") + str.tostring(strike16)
     string stage16 = setup16 ? "P75 setup" : "Confirmed +" + str.tostring(t - signalMinute16) + "m"
-    string msg16 = "RL24 | SPXW 0DTE " + contract16 + " | " + stage16 + " | Pull " + str.format_time(signalTime16, "yyyy-MM-dd HH:mm", tz) + " ET | " + note24
+    string msg16 = "AQ24 | SPXW 0DTE " + contract16 + " | " + stage16 + " | Pull " + str.format_time(signalTime16, "yyyy-MM-dd HH:mm", tz) + " ET | " + note24
     if showSetup or not setup16
         color tag16 = setup16 ? color.new(color.gray, 20) : call16 ? color.teal : color.purple
         label.new(bar_index, call16 ? low : high, stage16 + "\n" + contract16, yloc=call16 ? yloc.belowbar : yloc.abovebar, style=call16 ? label.style_label_up : label.style_label_down, color=tag16, textcolor=color.white, size=size.small, tooltip=msg16)

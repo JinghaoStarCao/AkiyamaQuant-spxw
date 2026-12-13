@@ -1,8 +1,8 @@
-# ![RangeLab · SPX 日内期权策略研究](docs/assets/cover.zh-CN.png)
+# ![AkiyamaQuant-spxw · SPX 日内期权策略研究](docs/assets/cover.zh-CN.png)
 
-[English](README.md) · [Notebook 演示](notebooks/quote_replay.ipynb) · [中文研究报告](docs/research.zh-CN.pdf) · [TradingView 指标](tradingview/RangeLab.pine) · [项目架构](#项目架构)
+[English](README.md) · [Notebook 演示](notebooks/quote_replay.ipynb) · [中文研究报告](docs/research.zh-CN.pdf) · [TradingView 指标](tradingview/AkiyamaQuant-SPXW.pine) · [项目架构](#项目架构)
 
-**一分钟回踩，能否抓住日内大行情？** RangeLab 用五分钟趋势确定方向，等待价格重新加速后，买入两张当日到期的 SPXW 期权。回测会检查卖一挂单量能否同时满足两张合约的需求。
+**一分钟回踩，能否抓住日内大行情？** AkiyamaQuant 用五分钟趋势确定方向，在回踩时锁定**当日到期的 SPXW 期权（0DTE）**，选择[最接近平值（ATM）的行权价](docs/signals.md)。价格重新加速后，回测检查卖一挂单量能否满足两张合约的需求。
 
 ## 历史模拟
 
@@ -38,6 +38,6 @@ python -m unittest discover -s tests
 | 缺失 VIX 行情会改变判断吗？ | [区间验证](orp/bounds.py) | [核验方法](docs/bounds.md) |
 | 两个年度如何合并统计？ | [绩效复算](orp/summary.py) | [年度数据](results/annual.json) |
 
-[Pine v6 指标](tradingview/RangeLab.pine)仅提示入场，尚未在 TradingView 编译和核对实时提醒。完整历史回放需要自行准备获授权的行情。仓库附带年度汇总及合成示例，无下单功能。
+[Pine v6 指标](tradingview/AkiyamaQuant-SPXW.pine)仅提示入场，尚未在 TradingView 编译和核对实时提醒。完整历史回放需要自行准备获授权的行情。仓库附带年度汇总及合成示例，无下单功能。
 
 [MPL-2.0](LICENSE) · 基于 VincentWangCD 的 [SPX Opening Range Probe](https://github.com/VincentWangCD1/spx-opening-range-probe) 开发。

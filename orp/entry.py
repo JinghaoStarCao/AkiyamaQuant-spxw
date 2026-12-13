@@ -12,7 +12,7 @@ import pandas as pd
 
 from .core import Bar, Oscillator, Wilder20, signals
 
-PINE = Path(__file__).resolve().parents[1] / 'tradingview' / 'RangeLab.pine'
+PINE = Path(__file__).resolve().parents[1] / 'tradingview' / 'AkiyamaQuant-SPXW.pine'
 EARLY = {'2023-07-03','2023-11-24','2024-07-03','2024-11-29','2024-12-24',
          '2025-07-03','2025-11-28','2025-12-24','2026-11-27','2026-12-24'}
 FIELDS = ['open', 'high', 'low', 'close']

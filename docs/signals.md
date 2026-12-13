@@ -1,8 +1,8 @@
 # From a Pull setup to a confirmed signal
 
-[TradingView indicator](../tradingview/RangeLab.pine) · [Python scanner](../orp/entry.py) · [Option replay](replay.md)
+[TradingView indicator](../tradingview/AkiyamaQuant-SPXW.pine) · [Python scanner](../orp/entry.py) · [Option replay](replay.md)
 
-RangeLab uses a reversal in the one-minute SPX cash index to locate a pullback within a five-minute trend. The score screens for the size of a subsequent SPX move. A separate acceleration test checks its direction. The option simulator then evaluates whether a position could have opened.
+AkiyamaQuant uses a reversal in the one-minute SPX cash index to locate a pullback within a five-minute trend. The score screens for the size of a subsequent SPX move. A separate acceleration test checks its direction. The option simulator then evaluates whether a position could have opened.
 
 ## Reading the chart
 
@@ -20,7 +20,7 @@ All times are New York bar closes. The normal setup window is 10:31 through 15:3
 - **Probe.** A low below the preceding 30 lows qualifies if the close recovers at least 60% of the bar range and the MACD histogram rises. Alternatively, either of the next two bars can close above the previous high after a fresh low. Reverse the tests at a fresh high. Same-direction probes have a ten-minute cooldown.
 - **Trend.** Use only the most recently completed five-minute bar. Add signed votes for the move from the session open (±0.15%), close location in the day's range (75% or 25%), proportion of closes above the cumulative HLC3 mean (65% or 35%), three consecutive closes outside the opening range, and the inverse VIX change from the first five-minute close (±0.5%). A bottom probe needs at least +3, a top probe at most −3.
 - **Schedule.** Break takes priority over Fade, then Pull. Any scheduled candidate starts a shared 30-minute lock, even if the score fails or the setup expires. Only Pull signals reach the option replay. The full model uses its training P75 cutoff without a second momentum gate.
-- **Freeze.** Choose the nearest five-point strike to the original setup close, rounding ties down. A bottom probe selects a same-day SPXW call, a top probe a put. Freeze the regular-session minute ATR(14), including the overnight move from the prior cash close.
+- **Freeze.** Choose the nearest five-point strike to the original setup close (ATM), rounding ties down. A bottom probe selects a same-day SPXW call (0DTE), a top probe a put. The strike stays fixed, so the option can be in or out of the money at confirmation. Freeze the regular-session minute ATR(14), including the overnight move from the prior cash close.
 - **Confirm.** For a call use the difference between successive SPX closes. For a put negate it. Within the next three minutes the signed difference must be positive, exceed the preceding signed difference, and reach at least one quarter of the frozen ATR. Use the first match.
 
 For example, suppose a hypothetical call setup occurs at 6,001 with an ATR of 4. A close of 6,001.5 falls short of the one-point hurdle. A second close of 6,002.7 moves 1.2 points, exceeding both the hurdle and the prior 0.5-point change. The strike remains 6,000.

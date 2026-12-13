@@ -1,8 +1,8 @@
-# ![RangeLab · Intraday SPX options research](docs/assets/cover.png)
+# ![AkiyamaQuant-spxw · Intraday SPX options research](docs/assets/cover.png)
 
-[简体中文](README.zh-CN.md) · [Notebook](notebooks/quote_replay.ipynb) · [Research report](docs/research.en.pdf) · [TradingView](tradingview/RangeLab.pine) · [Architecture](#architecture)
+[简体中文](README.zh-CN.md) · [Notebook](notebooks/quote_replay.ipynb) · [Research report](docs/research.en.pdf) · [TradingView](tradingview/AkiyamaQuant-SPXW.pine) · [Architecture](#architecture)
 
-**Can a one-minute pullback capture a large intraday move?** RangeLab follows the five-minute SPX trend, waits for price to accelerate and buys two same-day SPXW options. Its replay checks whether the displayed ask can actually fill both contracts.
+**Can a one-minute pullback capture a large intraday move?** AkiyamaQuant follows the five-minute SPX trend. At the pullback, it selects a **0DTE SPXW** call or put and [locks in the nearest strike (ATM)](docs/signals.md). Once price accelerates, the replay checks for two contracts at the best ask.
 
 ## Historical simulation
 
@@ -38,6 +38,6 @@ The **synthetic** replay returns `"trades": 1` and `"net_usd": 1996`. To change 
 | Can a missing VIX bar change the decision? | [Bounds](orp/bounds.py) | [Verification](docs/bounds.md) |
 | How are the two periods combined? | [Summary](orp/summary.py) | [Annual data](results/annual.json) |
 
-The [Pine v6 indicator](tradingview/RangeLab.pine) marks entries only. Live alert parity and TradingView compilation remain unverified. A full historical replay requires licensed inputs. The repository includes annual aggregates and synthetic examples. It does not place orders.
+The [Pine v6 indicator](tradingview/AkiyamaQuant-SPXW.pine) marks entries only. Live alert parity and TradingView compilation remain unverified. A full historical replay requires licensed inputs. The repository includes annual aggregates and synthetic examples. It does not place orders.
 
 [MPL-2.0](LICENSE) · Based on [SPX Opening Range Probe](https://github.com/VincentWangCD1/spx-opening-range-probe) by VincentWangCD.

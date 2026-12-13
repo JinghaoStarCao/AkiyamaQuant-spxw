@@ -185,7 +185,7 @@ def signals(bars, atr, oscillator=None, *, minutes=1):
                     elif s not in watches:
                         expansion = s
                     watches.add(s)
-                # RangeLab hypothesis, separate from the upstream signals.
+                # AkiyamaQuant hypothesis, separate from the upstream signals.
                 if (ready and abs(frozen) < 3 and abs(live) < 3 and prev[s] >= 1
                         and or_low < b.close < or_high and s*(b.close-mean) > 0 and s not in fades):
                     fade = -s

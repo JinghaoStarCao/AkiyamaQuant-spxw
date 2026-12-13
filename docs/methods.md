@@ -1,4 +1,4 @@
-# RangeLab 0.24 · Metrics and execution
+# AkiyamaQuant 0.24 · Metrics and execution
 
 [Overview](../README.md) · [Report · EN](research.en.pdf) · [报告 · 中文](research.zh-CN.pdf) · [Annual aggregates](../results/annual.json)
 
