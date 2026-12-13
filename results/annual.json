@@ -1,0 +1,26 @@
+[
+  {
+    "year": 2025,
+    "through": "2025-12-31",
+    "sessions": 250,
+    "active_days": 51,
+    "trades": 70,
+    "net_usd": 102670,
+    "sum_squared_daily_usd": 2649149052,
+    "trough_usd": -2204,
+    "peak_usd": 103638,
+    "within_year_dd_usd": 6328
+  },
+  {
+    "year": 2026,
+    "through": "2026-12-11",
+    "sessions": 238,
+    "active_days": 37,
+    "trades": 48,
+    "net_usd": 11964,
+    "sum_squared_daily_usd": 575338024,
+    "trough_usd": -19496,
+    "peak_usd": 13020,
+    "within_year_dd_usd": 19496
+  }
+]

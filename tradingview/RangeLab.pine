@@ -1,0 +1,351 @@
+//@version=6
+// SPDX-License-Identifier: MPL-2.0
+// ORP v7.38.1 logic adapted from VincentWangCD, Copyright (c) 2026 VincentWangCD.
+// https://github.com/VincentWangCD1/spx-opening-range-probe
+// RangeLab 0.24 | Signal-only journal. This indicator does not track positions,
+// subscribe to option quotes, calculate option exits or place orders.
+// Ignore a setup if already holding at the original Pull, even if flat by confirmation.
+indicator("RangeLab | SPX 1m Pull · Signals", overlay = true, max_bars_back = 500, max_labels_count = 500)
+
+if not (timeframe.isminutes and timeframe.multiplier == 1 and chart.is_standard and syminfo.ticker == "SPX")
+    runtime.error("Use standard 1-minute SPX cash index candles.")
+
+// Match Full P75. The 30m candidate lock is independent of exit time.
+string scoreModel = "Full"
+int floorPct = 75
+string gate11 = "Off"
+float floorMove = 1.0
+bool orpWeight = false
+bool showSetup = input.bool(true, "Show initial Pull and strike")
+bool showOthers = input.bool(false, "Show other P75 candidates for review")
+bool alertSetup = input.bool(false, "Also alert on the initial Pull", tooltip="By default only acceleration confirmations trigger alerts. Choose Any alert() function call.")
+bool showGuide = input.bool(true, "Show signal and session notes")
+string tz = "America/New_York"
+int key = year(time, tz) * 10000 + month(time, tz) * 100 + dayofmonth(time, tz)
+var array<int> earlyDays = array.from(20180703, 20181123, 20181224, 20190703, 20191129, 20191224, 20201127, 20201224, 20211126, 20221125, 20230703, 20231124, 20240703, 20241129, 20241224, 20250703, 20251128, 20251224, 20261127, 20261224, 20271126, 20280703, 20281124)
+string cash = ticker.modify(syminfo.tickerid, session=session.regular)
+int closeStamp = request.security(cash, "D", time_close, lookahead=barmerge.lookahead_on)
+bool knownClose = not na(closeStamp) and year(closeStamp,tz) * 10000 + month(closeStamp,tz) * 100 + dayofmonth(closeStamp,tz) == key
+int dayLength = ((knownClose and hour(closeStamp,tz) == 13) or array.includes(earlyDays, key)) ? 210 : 390
+int t = hour(time, tz) * 60 + minute(time, tz) - 569  // minutes at confirmation
+bool inCash = t > 0 and t <= dayLength
+// One-minute VIX, no forward fill. Prior *completed* daily ATR is a live approximation.
+float vx = request.security("CBOE:VIX", "1", close, gaps = barmerge.gaps_on, lookahead = barmerge.lookahead_off)
+float atrPrev = request.security(cash, "D", ta.atr(20)[1], lookahead = barmerge.lookahead_on)
+
+signBand(float x, float hi, float lo) =>
+    x >= hi ? 1 : x <= lo ? -1 : 0
+direction(float first, float top, float bottom, int above, int count, int ups, int downs, float v0) =>
+    float clv = top > bottom ? (close - bottom) / (top - bottom) : 0.5
+    int acceptance = ups >= 3 ? 1 : downs >= 3 ? -1 : 0
+    signBand(close / first - 1, 0.0015, -0.0015) + signBand(clv, 0.75, 0.25) + signBand(float(above) / count, 0.65, 0.35) + acceptance - signBand(vx / v0 - 1, 0.005, -0.005)
+
+// The Full model uses year * 10 through 2025-12-09 and key 0 thereafter.
+// Unused Lite rows and extra cutoffs are preserved from the original model table.
+params11(int modelKey) =>
+    switch modelKey
+        20200 => [-11.85337908789919, -0.11358347878461, 0.64303212342837, 1.14147197693324, -0.09802378818287, 0.02199159523300, 2.48444890346250, 0.06267275879877, -0.18635681408965, -0.01019814034613, -0.03470622223455, -0.16962696315996, -0.89752943683392, -0.29572188756223, -0.31360948836658, 0.41107380497438, 0.40075290860213, 0.39075224964685, 0.38334163902614, 0.37660446436988, 0.36572319456990, 0.32353953323931, 0.29135375874107, 0.22107491410779]
+        20201 => [-6.62072076410140, 0.13796589498950, 0.30270549900180, 0.00000000000000, 0.00000000000000, 1.81347548849996, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.41029065542503, 0.39938314206085, 0.39618370619487, 0.38423679998191, 0.37392450270214, 0.36619416679784, 0.32578728449974, 0.29282539182367, 0.23445470454147]
+        20210 => [-6.09231403321162, 0.08016206103554, 0.40560094419818, 0.88064890080779, -0.01038857186134, 0.49663738046613, 0.59431549466767, 0.14712757170898, 0.01111889115118, -0.04731464741046, -0.14026654759072, 0.00516886981779, -1.02693083124604, -0.25197044022906, -0.08714996710097, 0.45990935272789, 0.44921236471265, 0.44413092324817, 0.43497001751201, 0.42446061509085, 0.41834616096082, 0.37500647352687, 0.34002965870049, 0.27762348106932]
+        20211 => [-6.08662544613788, 0.20335978190420, 0.29875984723815, 0.00000000000000, 0.00000000000000, 1.65111874886750, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.45770241632350, 0.44882634855165, 0.43916844276806, 0.43172548068398, 0.42385461339393, 0.41439746616399, 0.37887890407594, 0.33954560581821, 0.28087782693825]
+        20220 => [-6.33585816857996, 0.10642779700744, 0.39223349037627, 0.76515779247391, 0.04549897294677, 0.64465991322215, 0.56527581491177, 0.22835582731505, 0.02138856393612, -0.03188462235166, -0.12665036731871, 0.02107065028181, -0.99368559480976, -0.21969460195084, 0.64347680040228, 0.43574113962962, 0.42669108849690, 0.41788548746407, 0.40844975383636, 0.39993829425481, 0.38893589859623, 0.34591783881035, 0.30762019080631, 0.25187175634454]
+        20221 => [-6.31282439432390, 0.22507371694140, 0.29892717837444, 0.00000000000000, 0.00000000000000, 1.71445722109219, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.43607412364716, 0.42745718953903, 0.41692933874420, 0.40799345357323, 0.40007198929717, 0.39059637066816, 0.35019505734274, 0.31479425713565, 0.25314375202827]
+        20230 => [-5.56641342922799, 0.11694479589418, 0.32986141099664, 0.55561340367136, 0.07006519626923, 0.85560937592955, 0.51681224002515, -0.04074955248867, 0.12054991693395, 0.00047402448145, -0.13040746466990, 0.07330761701219, -0.94631466755938, -0.31844772379436, 0.36896486194198, 0.49494301879490, 0.48645345073898, 0.47891280206490, 0.47219326937801, 0.46497612901170, 0.45444211975964, 0.41692354228810, 0.37951212376013, 0.30636447994508]
+        20231 => [-6.30327065081918, 0.22606990948316, 0.22790869579914, 0.00000000000000, 0.00000000000000, 1.74315745808589, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.49662524805638, 0.48781137220015, 0.47854981694204, 0.47205543386397, 0.46354752077375, 0.45647136726278, 0.41824204372107, 0.38114180234758, 0.31367285412165]
+        20240 => [-6.08948125863368, 0.11322103175438, 0.33494519733173, 0.64667507850332, 0.08370318278053, 0.82863873220281, 0.47372718514670, -0.11735130241567, 0.05420989615581, -0.00362561787679, -0.08658270506546, 0.07356934299292, -0.74241674527026, -0.33701896522435, 0.23112053328166, 0.47545204553477, 0.46810040670541, 0.46198032790053, 0.45322157458427, 0.44300548131898, 0.43644369494220, 0.40209590285444, 0.36314400681117, 0.30004698924193]
+        20241 => [-6.33305261309503, 0.24076708980690, 0.23080405078907, 0.00000000000000, 0.00000000000000, 1.76002196039852, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.47680460971218, 0.46919379149683, 0.46212170698059, 0.45303720148191, 0.44327447921340, 0.43701772608975, 0.40042284752279, 0.36576451338545, 0.30617143053968]
+        20250 => [-6.22324068279628, 0.14468304396461, 0.18577411835493, 0.54128176119491, 0.09978434683609, 0.94392171606283, 0.44200201726894, -0.09139231938640, 0.03794443851260, 0.00551948958876, -0.06319637933575, 0.03028696792162, -0.54785303692823, -0.18178050498877, 0.05757098695173, 0.45583874563508, 0.44650161602584, 0.43902522883670, 0.43242063432699, 0.42511552075459, 0.41765806022174, 0.38196292940813, 0.34491996902486, 0.28623595077760]
+        20251 => [-6.35688976604907, 0.24820370326693, 0.11358526144840, 0.00000000000000, 0.00000000000000, 1.77864656484666, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.45746089509336, 0.44983449979293, 0.44233750066952, 0.43326260219076, 0.42564022372057, 0.41638674520427, 0.38033206783609, 0.34736857648773, 0.29247428442054]
+        0 => [-6.56323257389164, 0.09951792655979, 0.18684493734724, 0.57964070691857, 0.12093148296056, 0.88968437458287, 0.52893380304180, -0.11039385541595, 0.02375917688605, 0.00052067555686, -0.05104022617889, -0.02414494451114, -0.50543934854492, -0.10112630451542, -0.27086219827135, 0.44745869949681, 0.44113817685234, 0.43378368334233, 0.42595147278073, 0.41681890406517, 0.41047616508389, 0.37493044872843, 0.33999747301396, 0.27913473427273]
+        => [-6.47615575866656, 0.20966807336417, 0.11471060813256, 0.00000000000000, 0.00000000000000, 1.81178860178219, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.00000000000000, 0.45205471847913, 0.44423782281018, 0.43463398855359, 0.42705335043081, 0.41812965445144, 0.41198707243890, 0.37548142465926, 0.34060724134214, 0.28386811944884]
+
+var float weight1 = 0.0
+int core11 = 0
+int extra11 = 0
+int lower11 = 0
+float prob11 = na
+float cutoff11 = na
+float alignedMove = na
+var int activeDay = na
+var int lastMinute = 0
+var bool good = false
+var float dayOpen = na
+var float dayHigh = na
+var float dayLow = na
+var float orHigh = na
+var float orLow = na
+var float v1 = na
+var float v5 = na
+var float sum1 = 0.0
+var float sum5 = 0.0
+var int above1 = 0
+var int above5 = 0
+var int u1 = 0
+var int d1 = 0
+var int u5 = 0
+var int d5 = 0
+var int live5 = na
+var int first1 = na
+var int first5 = na
+var float used = na
+var bool brokeUp = false
+var bool brokeDown = false
+var bool fadedUp = false
+var bool fadedDown = false
+var int nextFree = 0
+
+// Cash-only MACD carries across days. Candidate ages and cooldowns reset daily.
+var float fast = na
+var float slow = na
+var float sig = 0.0
+var float hist = 0.0
+var int lowSince = -100
+var int highSince = -100
+var int lastBottom = -100
+var int lastTop = -100
+float prevLow = ta.lowest(low[1], 30)
+float prevHigh = ta.highest(high[1], 30)
+float bucketHigh = ta.highest(high, 5)
+float bucketLow = ta.lowest(low, 5)
+// The latest fit ends 2025-12-09. Earlier chart dates use the prior-year fits.
+float retBp = 10000.0 * math.log(close / close[1])
+float rv5 = math.sqrt(math.max(0.0, math.sum(retBp * retBp, 5)))
+float rv30 = math.sqrt(math.max(0.0, math.sum(retBp * retBp, 30)))
+float rv60 = math.sqrt(math.max(0.0, math.sum(retBp * retBp, 60)))
+float signedBase = rv30 > 0 ? 10000.0 * math.log(close / close[30]) / rv30 : 0.0
+float clockX = (t - 210.0) / 150.0
+int side = 0
+string arm = ""
+
+if inCash and barstate.isconfirmed
+    if t == 1
+        weight1 := 0
+        activeDay := key
+        good := true
+        lastMinute := 0
+        dayOpen := open
+        dayHigh := high
+        dayLow := low
+        orHigh := high
+        orLow := low
+        v1 := vx
+        v5 := na
+        sum1 := 0
+        sum5 := 0
+        above1 := 0
+        above5 := 0
+        u1 := 0
+        d1 := 0
+        u5 := 0
+        d5 := 0
+        live5 := na
+        first1 := na
+        first5 := na
+        used := na
+        brokeUp := false
+        brokeDown := false
+        fadedUp := false
+        fadedDown := false
+        lowSince := -100
+        highSince := -100
+        lastBottom := -100
+        lastTop := -100
+        nextFree := 0
+    good := good and activeDay == key and t == lastMinute + 1 and not na(vx) and vx > 0
+    lastMinute := t
+    dayHigh := math.max(dayHigh, high)
+    dayLow := math.min(dayLow, low)
+    if t <= 30
+        orHigh := dayHigh
+        orLow := dayLow
+    float width = orHigh - orLow
+    float w = orpWeight and not na(volume) and volume > 0 ? volume : 1.0
+    weight1 += w
+    sum1 += hlc3 * w
+    float mean1 = sum1 / weight1
+    above1 += close > mean1 ? 1 : 0
+    u1 := t > 30 and close > orHigh ? u1 + 1 : 0
+    d1 := t > 30 and close < orLow ? d1 + 1 : 0
+    int live1 = direction(dayOpen, dayHigh, dayLow, above1, t, u1, d1, v1)
+    bool end5 = t % 5 == 0
+    int prevUp5 = u5
+    int prevDown5 = d5
+    if end5
+        if t == 5
+            v5 := vx
+        sum5 += (bucketHigh + bucketLow + close) / 3
+        above5 += close > sum5 / (t / 5) ? 1 : 0
+        u5 := t > 30 and close > orHigh ? u5 + 1 : 0
+        d5 := t > 30 and close < orLow ? d5 + 1 : 0
+        live5 := direction(dayOpen, dayHigh, dayLow, above5, int(t / 5), u5, d5, v5)
+    float mean5 = sum5 / math.max(1, int(t / 5))
+    if t == 60
+        first1 := live1
+        first5 := live5
+        used := (dayHigh - dayLow) / atrPrev
+
+    float oldHist = hist
+    fast := na(fast) ? close : fast + 2 * (close - fast) / 13
+    slow := na(slow) ? close : slow + 2 * (close - slow) / 27
+    sig += 0.2 * (fast - slow - sig)
+    hist := 2 * (fast - slow - sig)
+    int probe = 0
+    if t > 30
+        bool newLow = low < prevLow
+        bool newHigh = high > prevHigh
+        if newLow
+            lowSince := t
+        if newHigh
+            highSince := t
+        bool bounce = newLow and high > low and (close - low) / (high - low) >= 0.6 and hist > oldHist
+        bool reject = newHigh and high > low and (high - close) / (high - low) >= 0.6 and hist < oldHist
+        if (bounce or (t > lowSince and t - lowSince <= 2 and close > high[1])) and t - lastBottom >= 10
+            probe := 1
+            lastBottom := t
+            lowSince := -100
+        if (reject or (t > highSince and t - highSince <= 2 and close < low[1])) and t - lastTop >= 10
+            probe := -1
+            lastTop := t
+            highSince := -100
+
+    if good and used > 0 and width > 0 and t > 60 and t <= dayLength - 30
+        int expansion = 0
+        int fade = 0
+        if math.abs(first1) < 3 and used < 0.6
+            if not brokeUp and u1 >= 3 and close >= mean1 and live1 >= 3
+                brokeUp := true
+                expansion := 1
+            if not brokeDown and d1 >= 3 and close <= mean1 and live1 <= -3
+                brokeDown := true
+                expansion := -1
+        if end5 and math.abs(first5) < 3 and math.abs(live5) < 3 and close > orLow and close < orHigh
+            if not fadedUp and prevUp5 > 0 and close > mean5
+                fadedUp := true
+                fade := -1
+            if not fadedDown and prevDown5 > 0 and close < mean5
+                fadedDown := true
+                fade := 1
+        // Keep the candidate lock even on a rejected score, as in the research.
+        if t >= nextFree
+            if expansion * live5 >= 3
+                arm := "Break"
+                side := expansion
+            else if fade != 0
+                arm := "Fade"
+                side := fade
+            else if probe * live5 >= 3
+                arm := "Pull"
+                side := probe
+            if side != 0
+                nextFree := t + 30
+                if key >= 20200101 and rv30 > 0 and rv60 > 0
+                    int code11 = (key > 20251209 ? 0 : year(time,tz) * 10) + (scoreModel == "Lite" ? 1 : 0)
+                    [b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,b10,b11,b12,b13,b14,p75,p74,p73,p72,p71,p70,p65,p60,p50] = params11(code11)
+                    alignedMove := side * signedBase
+                    float z11 = b0
+                    z11 += b1 * (clockX)
+                    z11 += b2 * (clockX * clockX)
+                    z11 += b3 * (math.log(rv30))
+                    z11 += b4 * (math.log(math.max(0.01,rv5)))
+                    z11 += b5 * (math.log(rv60))
+                    z11 += b6 * (math.log(vx))
+                    z11 += b7 * (used)
+                    z11 += b8 * (math.log(width / close))
+                    z11 += b9 * (alignedMove)
+                    z11 += b10 * (side * live5)
+                    z11 += b11 * (side == 1 ? 1.0 : 0.0)
+                    z11 += b12 * (arm == "Fade" ? 1.0 : 0.0)
+                    z11 += b13 * (arm == "Break" ? 1.0 : 0.0)
+                    z11 += b14 * (dayLength < 390 ? 1.0 : 0.0)
+                    prob11 := 1.0 / (1.0 + math.exp(-z11))
+                    cutoff11 := floorPct == 75 ? p75 : floorPct == 74 ? p74 : floorPct == 73 ? p73 : floorPct == 72 ? p72 : floorPct == 71 ? p71 : floorPct == 70 ? p70 : floorPct == 65 ? p65 : floorPct == 60 ? p60 : p50
+                    if prob11 >= p75 and alignedMove >= 1.0
+                        core11 := side
+                    else if prob11 >= cutoff11 and (gate11 == "Off" or alignedMove >= floorMove)
+                        if prob11 >= p75
+                            extra11 := side
+                        else
+                            lower11 := side
+
+// Wilder ATR14 on confirmed regular-session candles. Carry the prior cash
+// close across sessions, including the opening gap, as in orp/entry.py.
+// Chart history and vendor data exclusions can differ from the research tape.
+var float cashClose16 = na
+var float atrSeed16 = 0.0
+var int seedCount16 = 0
+var float atr16 = na
+if inCash and barstate.isconfirmed
+    float prev16 = nz(cashClose16, close)
+    float tr16 = math.max(high, prev16) - math.min(low, prev16)
+    if seedCount16 < 14
+        atrSeed16 += tr16
+        seedCount16 += 1
+        if seedCount16 == 14
+            atr16 := atrSeed16 / 14.0
+    else
+        atr16 += (tr16 - atr16) / 14.0
+    cashClose16 := close
+
+// First qualifying close among the NEXT three cash minutes. The original
+// strike and ATR never change during the wait. Ties go to the lower strike.
+bool selected16 = core11 != 0 or extra11 != 0
+int pull16 = selected16 and arm == "Pull" ? side : 0
+var int waiting16 = 0
+var int signalMinute16 = na
+var int signalTime16 = na
+var int strike16 = na
+var float frozen16 = na
+int confirmed16 = 0
+bool armed16 = false
+bool expired16 = false
+if barstate.isconfirmed
+    if not inCash or t == 1 or key != key[1] or t != t[1] + 1
+        waiting16 := 0
+    if waiting16 != 0
+        int age16 = t - signalMinute16
+        float change16 = waiting16 * (close - close[1])
+        float previous16 = waiting16 * (close[1] - close[2])
+        bool faster16 = change16 > 0 and change16 > previous16 + 1e-10 and change16 >= 0.25 * frozen16 - 1e-10
+        if age16 >= 1 and age16 <= 3 and faster16
+            confirmed16 := waiting16
+            waiting16 := 0
+        else if age16 >= 3
+            expired16 := true
+            waiting16 := 0
+    if pull16 != 0 and atr16 > 0
+        int lowerStrike16 = math.floor(close / 5.0) * 5
+        strike16 := lowerStrike16 + (close - lowerStrike16 > 2.5 ? 5 : 0)
+        signalMinute16 := t
+        signalTime16 := time_close
+        frozen16 := atr16
+        waiting16 := pull16
+        armed16 := true
+
+// The chart can display setups while the user is already holding a position.
+// Check occupancy at signalTime16, not only at the later confirmation.
+string note24 = "Signal only. Check position at original Pull. No option quotes or exits."
+if armed16 or confirmed16 != 0
+    bool setup16 = confirmed16 == 0
+    bool call16 = (setup16 ? pull16 : confirmed16) == 1
+    string contract16 = (call16 ? "CALL " : "PUT ") + str.tostring(strike16)
+    string stage16 = setup16 ? "P75 setup" : "Confirmed +" + str.tostring(t - signalMinute16) + "m"
+    string msg16 = "RL24 | SPXW 0DTE " + contract16 + " | " + stage16 + " | Pull " + str.format_time(signalTime16, "yyyy-MM-dd HH:mm", tz) + " ET | " + note24
+    if showSetup or not setup16
+        color tag16 = setup16 ? color.new(color.gray, 20) : call16 ? color.teal : color.purple
+        label.new(bar_index, call16 ? low : high, stage16 + "\n" + contract16, yloc=call16 ? yloc.belowbar : yloc.abovebar, style=call16 ? label.style_label_up : label.style_label_down, color=tag16, textcolor=color.white, size=size.small, tooltip=msg16)
+    if not setup16 or alertSetup
+        alert(msg16, alert.freq_once_per_bar_close)
+
+plotshape(showOthers and selected16 and pull16 == 0, "Other P75", shape.diamond, location.belowbar, color.gray, size=size.tiny)
+plotshape(showSetup and expired16, "No acceleration in 3m", shape.xcross, location.abovebar, color.gray, size=size.tiny)
+plot(prob11, "Score", display=display.data_window)
+plot(live5, "Closed 5m", display=display.data_window)
+plot(pull16, "P75 Pull (+1 Call / -1 Put)", display=display.data_window)
+plot(confirmed16, "Acceleration (+1 Call / -1 Put)", display=display.data_window)
+plot(waiting16 != 0 or confirmed16 != 0 ? strike16 : na, "Original strike", display=display.data_window)
+plot(waiting16 != 0 or confirmed16 != 0 ? frozen16 : na, "Frozen ATR14", display=display.data_window)
+var table guide16 = table.new(position.bottom_right, 1, 2)
+if barstate.islast and showGuide
+    string state24 = not good ? "Session incomplete. Check the 09:30 SPX and VIX bars and any later gaps." : "Ignore a setup if a position was open at the original Pull."
+    table.cell(guide16, 0, 0, "SPXW 0DTE  |  Signals only. No option quotes, exits or position tracking.", text_color=color.white, bgcolor=#183548, text_size=size.small)
+    table.cell(guide16, 0, 1, state24 + "\nA setup waits up to three minutes for acceleration.", text_color=color.white, bgcolor=good ? #136960 : #86431A, text_size=size.small)

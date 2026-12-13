@@ -1,0 +1,6 @@
+* text=auto
+*.py text eol=lf
+*.pine text eol=lf
+examples/demo/*.csv text eol=lf
+*.png binary
+*.pdf binary
