@@ -1,6 +1,6 @@
 # ![AkiyamaQuant-spxw · Intraday SPX options research](docs/assets/cover.png)
 
-[简体中文](README.zh-CN.md) · [Notebook](notebooks/quote_replay.ipynb) · [Research report](docs/research.en.pdf) · [TradingView](tradingview/AkiyamaQuant-SPXW.pine) · [Architecture](#architecture)
+[简体中文](README.zh-CN.md) · [Notebook](notebooks/quote_replay.ipynb) · [Research report](docs/research.en.pdf) · [TradingView](tradingview/AkiyamaQuant-SPXW.pine) · [Architecture](#architecture) · [☕ Buy me a coffee](#buy-me-a-coffee)
 
 **Can a one-minute pullback capture a large intraday move?** AkiyamaQuant follows the five-minute SPX trend. At the pullback, it selects a **0DTE SPXW** call or put and [locks in the nearest strike (ATM)](docs/signals.md). Once price accelerates, the replay checks for two contracts at the best ask.
 
@@ -39,5 +39,17 @@ The **synthetic** replay returns `"trades": 1` and `"net_usd": 1996`. To change 
 | How are the two periods combined? | [Summary](orp/summary.py) | [Annual data](results/annual.json) |
 
 The [Pine v6 indicator](tradingview/AkiyamaQuant-SPXW.pine) marks entries only. Live alert parity and TradingView compilation remain unverified. A full historical replay requires licensed inputs. The repository includes annual aggregates and synthetic examples. It does not place orders.
+
+## Buy me a coffee
+
+If AkiyamaQuant helped with your research, you can buy me a coffee. **Please send only USDT on Ethereum mainnet (ERC-20).**
+
+<img src="docs/assets/usdt-erc20.png" width="180" height="180" alt="USDT deposit address on Ethereum mainnet (ERC-20)">
+
+```text
+0x5c24e19b9ad84dd4fccbf67f80bd3a73cad8aa2b
+```
+
+---
 
 [MPL-2.0](LICENSE) · Based on [SPX Opening Range Probe](https://github.com/VincentWangCD1/spx-opening-range-probe) by VincentWangCD.

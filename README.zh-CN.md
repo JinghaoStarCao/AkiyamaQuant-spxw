@@ -1,6 +1,6 @@
 # ![AkiyamaQuant-spxw · SPX 日内期权策略研究](docs/assets/cover.zh-CN.png)
 
-[English](README.md) · [Notebook 演示](notebooks/quote_replay.ipynb) · [中文研究报告](docs/research.zh-CN.pdf) · [TradingView 指标](tradingview/AkiyamaQuant-SPXW.pine) · [项目架构](#项目架构)
+[English](README.md) · [Notebook 演示](notebooks/quote_replay.ipynb) · [中文研究报告](docs/research.zh-CN.pdf) · [TradingView 指标](tradingview/AkiyamaQuant-SPXW.pine) · [项目架构](#项目架构) · [☕ 请我喝杯咖啡](#请我喝杯咖啡)
 
 **一分钟回踩，能否抓住日内大行情？** AkiyamaQuant 用五分钟趋势确定方向，在回踩时锁定**当日到期的 SPXW 期权（0DTE）**，选择[最接近平值（ATM）的行权价](docs/signals.md)。价格重新加速后，回测检查卖一挂单量能否满足两张合约的需求。
 
@@ -39,5 +39,17 @@ python -m unittest discover -s tests
 | 两个年度如何合并统计？ | [绩效复算](orp/summary.py) | [年度数据](results/annual.json) |
 
 [Pine v6 指标](tradingview/AkiyamaQuant-SPXW.pine)仅提示入场，尚未在 TradingView 编译和核对实时提醒。完整历史回放需要自行准备获授权的行情。仓库附带年度汇总及合成示例，无下单功能。
+
+## 请我喝杯咖啡
+
+如果 AkiyamaQuant 对你的研究有帮助，欢迎请我喝杯咖啡。**仅限通过以太坊主网（ERC-20）发送 USDT。**
+
+<img src="docs/assets/usdt-erc20.png" width="180" height="180" alt="以太坊主网（ERC-20）USDT 收款二维码">
+
+```text
+0x5c24e19b9ad84dd4fccbf67f80bd3a73cad8aa2b
+```
+
+---
 
 [MPL-2.0](LICENSE) · 基于 VincentWangCD 的 [SPX Opening Range Probe](https://github.com/VincentWangCD1/spx-opening-range-probe) 开发。
