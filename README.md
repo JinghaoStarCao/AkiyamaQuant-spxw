@@ -42,7 +42,13 @@ The [Pine v6 indicator](tradingview/AkiyamaQuant-SPXW.pine) marks entries only. 
 
 ## Buy me a coffee
 
-If AkiyamaQuant helped with your research, you can buy me a coffee. **Please send only USDT on Ethereum mainnet (ERC-20).**
+If you’ve ever said “one more backtest, then bed” and run ten more, I think we’d get along. 😄
+
+If AkiyamaQuant saved you a little time, a ⭐ would make my day. Got a surprising result from the [notebook](notebooks/quote_replay.ipynb)? [Tell me about it](https://github.com/JinghaoStarCao/AkiyamaQuant-spxw/issues). I’d love to hear what you tried.
+
+And if you’d like to buy me a coffee, thank you! I’ll raise my mug to you before the next “one last backtest.” ☕
+
+**USDT · Ethereum mainnet (ERC-20) only**
 
 <img src="docs/assets/usdt-erc20.png" width="180" height="180" alt="USDT deposit address on Ethereum mainnet (ERC-20)">
 

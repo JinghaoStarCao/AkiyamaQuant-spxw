@@ -42,7 +42,13 @@ python -m unittest discover -s tests
 
 ## 请我喝杯咖啡
 
-如果 AkiyamaQuant 对你的研究有帮助，欢迎请我喝杯咖啡。**仅限通过以太坊主网（ERC-20）发送 USDT。**
+如果你也说过「再跑最后一次回测就睡」，然后又跑了十次，咱们应该挺聊得来。😄
+
+要是 AkiyamaQuant 帮你少踩了个坑，给项目点颗 ⭐ 就是对我很大的鼓励。在 [Notebook](notebooks/quote_replay.ipynb) 里跑出了意想不到的结果？来 [Issues](https://github.com/JinghaoStarCao/AkiyamaQuant-spxw/issues) 跟我聊聊吧，我特别想知道你试了什么。
+
+想请我喝杯咖啡的话，先谢谢你啦！下次再跑「最后一次回测」，我就端起咖啡，隔着屏幕跟你碰个杯。☕
+
+**USDT · 仅限以太坊主网（ERC-20）**
 
 <img src="docs/assets/usdt-erc20.png" width="180" height="180" alt="以太坊主网（ERC-20）USDT 收款二维码">
 
